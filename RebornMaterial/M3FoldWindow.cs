@@ -29,9 +29,7 @@ public abstract class M3FoldWindow : M3Window
 	private Vector2 _dragOffset;
 	private Vector2 _lastWindowPos;
 	private Vector2 _lastWindowSize;
-	private float? _windowOpacity;
 	private float? _backgroundBlur;
-	private bool _pushedOpacity;
 	private bool _pushedBlurBg;
 	private bool _resetSizeAndPos;
 
@@ -65,12 +63,6 @@ public abstract class M3FoldWindow : M3Window
 	protected WindowSizeConstraints? DefaultConstraints => _defaultConstraints;
 
 	public bool IsMinimized => _fold.IsMinimized;
-
-	public float? WindowOpacity
-	{
-		get => _windowOpacity;
-		set => _windowOpacity = value;
-	}
 
 	public float? BackgroundBlur
 	{
@@ -121,12 +113,6 @@ public abstract class M3FoldWindow : M3Window
 			SizeConstraints = _defaultConstraints;
 		}
 
-		if (WindowOpacity is { } opacity)
-		{
-			ImGui.PushStyleVar(ImGuiStyleVar.Alpha, ImGui.GetStyle().Alpha * Math.Clamp(opacity, 0.1f, 1f));
-			_pushedOpacity = true;
-		}
-
 		if (AllowBackgroundBlur && BackgroundBlur is { } blur && blur > 0f && !BgAlpha.HasValue)
 		{
 			ImGui.PushStyleColor(ImGuiCol.WindowBg, M3.Alpha(M3.Scheme.Surface, float.Lerp(0.97f, 0.55f, Math.Clamp(blur, 0f, 1f))));
@@ -140,12 +126,6 @@ public abstract class M3FoldWindow : M3Window
 		{
 			ImGui.PopStyleColor();
 			_pushedBlurBg = false;
-		}
-
-		if (_pushedOpacity)
-		{
-			ImGui.PopStyleVar();
-			_pushedOpacity = false;
 		}
 
 		_fold.PopStyle();
