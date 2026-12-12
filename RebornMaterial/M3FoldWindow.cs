@@ -50,6 +50,8 @@ public abstract class M3FoldWindow : M3Window
 
 	protected virtual M3WindowAction[] WindowActions => [];
 
+	protected virtual M3WindowAction[] FoldedActions => [];
+
 	protected virtual int MinimumActions => 0;
 
 	protected virtual ImGuiWindowFlags ExtraFlags => ImGuiWindowFlags.None;
@@ -105,7 +107,7 @@ public abstract class M3FoldWindow : M3Window
 			| (PreventResize ? ImGuiWindowFlags.NoResize : ImGuiWindowFlags.None)
 			| (IsPinned ? ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoResize : ImGuiWindowFlags.None);
 		PreDrawFold();
-		if (_fold.Prepare(this, ShownActions, Brand, ShowCloseButton, IsPinned, IsClickthrough, ShowWindowOptionsMenu))
+		if (_fold.Prepare(this, ShownActions, FoldedActions.Length, Brand, ShowCloseButton, IsPinned, IsClickthrough, ShowWindowOptionsMenu))
 		{
 			Position = null;
 			Size = _defaultSize;
@@ -204,8 +206,13 @@ public abstract class M3FoldWindow : M3Window
 		var firstTitle = Math.Max(0, first - actions.Length);
 		var shownTitleButtons = firstTitle < titleButtons.Length ? titleButtons[firstTitle..] : default;
 
-		var pressed = _fold.DrawBar("##fold_actions", shownActions, shownTitleButtons, Brand, ShowCloseButton, IsPinned, IsClickthrough, ShowWindowOptionsMenu,
-			out var unpinned, out var closed, out var menuClicked, out var unclickthrough, M3.Scheme.SurfaceContainerHigh, clickthrough: IsClickthrough);
+		var pressed = _fold.DrawBar("##fold_actions", shownActions, shownTitleButtons, FoldedActions, Brand, ShowCloseButton, IsPinned, IsClickthrough, ShowWindowOptionsMenu,
+			out var unpinned, out var closed, out var menuClicked, out var unclickthrough, out var foldedPressed, M3.Scheme.SurfaceContainerHigh, clickthrough: IsClickthrough);
+		if (foldedPressed >= 0)
+		{
+			OnFoldedAction(foldedPressed);
+		}
+
 		if (unclickthrough)
 		{
 			IsClickthrough = false;
@@ -381,6 +388,10 @@ public abstract class M3FoldWindow : M3Window
 	}
 
 	protected virtual void OnWindowAction(int index)
+	{
+	}
+
+	protected virtual void OnFoldedAction(int index)
 	{
 	}
 

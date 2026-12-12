@@ -106,6 +106,10 @@ public static partial class M3Gallery
 		new("##gallery_help", FontAwesomeIcon.QuestionCircle, "Help"),
 	];
 
+	private static readonly M3WindowAction[] _foldedPlay = [new("##gallery_folded", FontAwesomeIcon.Play, "Start")];
+	private static readonly M3WindowAction[] _foldedPause = [new("##gallery_folded", FontAwesomeIcon.Pause, "Stop")];
+	private static bool _foldedRunning;
+
 	private static readonly string[] _radioOptions = ["Lowest HP", "Highest HP", "Nearest"];
 	private static readonly string[] _sizeOptions = ["Small", "Medium", "Large"];
 	private static readonly string[] _filterNames = ["Tanks", "Healers", "Melee", "Ranged"];
@@ -918,20 +922,29 @@ public static partial class M3Gallery
 		ImGui.SetCursorScreenPos(barOrigin);
 		ImGui.Dummy(barSize);
 
-		Caption("With a minimize button, the bar folds into a brand, as the settings window does.");
+		Caption("With a minimize button, the bar folds into a brand, as the settings window does. Folded actions stay usable while it is folded.");
 		var brand = new M3WindowBrand(null, "M3");
 		var folded = M3Motion.Approach("##gallery_window_fold_motion", _windowFolded ? 1f : 0f, M3Motion.EmphasisedDuration);
+		var foldedActions = _foldedRunning ? _foldedPause : _foldedPlay;
 		var openBarSize = M3Widgets.WindowActionsSize(_windowActions.Length, brand, 0f);
+		var foldedBarSize = M3Widgets.WindowActionsSize(_windowActions.Length, foldedActions.Length, brand, 1f, true);
+		var reserved = Vector2.Max(openBarSize, foldedBarSize);
 		barOrigin = ImGui.GetCursorScreenPos();
-		_ = M3Widgets.WindowActions("##gallery_window_fold", barOrigin + new Vector2(openBarSize.X, 0f), _windowActions, brand, folded,
-			out var toggled, out _, M3.Scheme.SurfaceContainerHigh);
+		_ = M3Widgets.WindowActions("##gallery_window_fold", barOrigin + new Vector2(reserved.X, 0f), _windowActions, default, foldedActions, brand, folded,
+			true, false, false, false, out var toggled, out _, out _, out _, out _, out var foldedPressed, M3.Scheme.SurfaceContainerHigh);
 		if (toggled)
 		{
 			_windowFolded = !_windowFolded;
 		}
 
+		if (foldedPressed >= 0)
+		{
+			_foldedRunning = !_foldedRunning;
+			Pressed(foldedActions[foldedPressed].Tooltip);
+		}
+
 		ImGui.SetCursorScreenPos(barOrigin);
-		ImGui.Dummy(openBarSize);
+		ImGui.Dummy(reserved);
 
 		Heading("Top app bar", isNew: true);
 		Caption("A page title for a window without a title bar. Narrow the window and the pill drops actions to keep the title readable.");
