@@ -69,6 +69,7 @@ public static class M3
 		M3Plugins.Invalidate();
 		M3FoldWindow.ResetSnackbarHost();
 		M3Fonts.DisposeAll();
+		M3Fonts.ResetExtraGlyphs();
 		M3Snackbar.Clear();
 		M3Motion.Reset();
 		M3CardHost.Reset();
