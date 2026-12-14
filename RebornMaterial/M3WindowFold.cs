@@ -25,6 +25,7 @@ public sealed class M3WindowFold
 	private float _rounding;
 	private bool _stylePushed;
 	private bool _pendingMinimize;
+	private bool _pendingSettingsSave;
 
 	public bool IsMinimized => _minimized;
 
@@ -87,6 +88,7 @@ public sealed class M3WindowFold
 	public void Reset()
 	{
 		_pendingMinimize = false;
+		_pendingSettingsSave = false;
 		if (!_layout)
 		{
 			return;
@@ -133,6 +135,15 @@ public sealed class M3WindowFold
 			_layout = false;
 			_settled = false;
 			return true;
+		}
+
+		if (_pendingSettingsSave)
+		{
+			_pendingSettingsSave = false;
+			if (!window.Flags.HasFlag(ImGuiWindowFlags.NoSavedSettings))
+			{
+				SaveSettings();
+			}
 		}
 
 		var folded = Amount;
@@ -344,9 +355,19 @@ public sealed class M3WindowFold
 			_anchorOpen = anchor;
 			_anchorFolded = anchor;
 			_layout = true;
+			_pendingSettingsSave = true;
 		}
 
 		_minimized = true;
+	}
+
+	private static unsafe void SaveSettings()
+	{
+		var path = ImGui.GetIO().IniFilename;
+		if (path != null)
+		{
+			ImGui.SaveIniSettingsToDisk(path);
+		}
 	}
 
 	private void ReopenLeftover(Window window)
