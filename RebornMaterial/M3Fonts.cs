@@ -17,6 +17,8 @@ public static class M3Fonts
 {
 	private static (int FontNo, ushort[] Ranges)[] _extraGlyphs = [];
 	private static string _extraGlyphsKey = string.Empty;
+
+	internal static bool HasExtraGlyphs => _extraGlyphs.Length > 0;
 	private const int GameFontCapacity = 12;
 	private const int DefaultFontCapacity = 4;
 	private const int MonoFontCapacity = 4;

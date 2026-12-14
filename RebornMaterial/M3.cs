@@ -288,7 +288,7 @@ public static class M3
 
 	public static FontScope PushBody()
 	{
-		if (_pushedBodyDepth == 0 && MathF.Abs(TextScale - 1f) < 0.005f)
+		if (_pushedBodyDepth == 0 && MathF.Abs(TextScale - 1f) < 0.005f && !M3Fonts.HasExtraGlyphs)
 		{
 			return default;
 		}
