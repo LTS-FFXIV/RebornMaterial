@@ -129,7 +129,7 @@ public static partial class M3Widgets
 		using (PushClearFrame())
 		using (ImRaii.PushStyle(ImGuiStyleVar.FramePadding, ImGui.GetStyle().FramePadding with { X = 0f }))
 		{
-			typed = ImGui.InputFloat("##value", ref working, 0f, 0f, IsValidFloatFormat(format) ? format : "%.2f");
+			typed = ImGui.InputFloat("##value", ref working, 0f, 0f, NativeFloatFormat(format));
 		}
 
 		var active = ImGui.IsItemActive();

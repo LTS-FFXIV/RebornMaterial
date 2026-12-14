@@ -264,7 +264,7 @@ public abstract class M3FoldWindow : M3Window
 
 		ProcessHeaderInteraction();
 		DrawWindowOptionsPopup();
-		if (_resetSizeAndPos)
+		if (_resetSizeAndPos && !_fold.IsActive)
 		{
 			_resetSizeAndPos = false;
 			var resetSize = _defaultSize * ImGuiHelpers.GlobalScale;

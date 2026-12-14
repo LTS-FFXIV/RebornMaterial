@@ -19,6 +19,8 @@ public static partial class M3Widgets
 	private static void ResetCombos()
 	{
 		_comboQueries.Clear();
+		_comboPopupIds.Clear();
+		_comboPreviews.Clear();
 		_comboMatches.Clear();
 		_comboWidths.Clear();
 		_enumLabels.Clear();
