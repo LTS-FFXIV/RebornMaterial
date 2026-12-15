@@ -202,7 +202,7 @@ public static class M3Draw
 	public static void Icon(ImDrawListPtr drawList, FontAwesomeIcon icon, Vector2 position, Vector4 color)
 	{
 		using var font = ImRaii.PushFont(UiBuilder.IconFont);
-		drawList.AddText(UiBuilder.IconFont, ImGui.GetFontSize(), position, M3.U32(color), Glyph(icon));
+		drawList.AddText(UiBuilder.IconFont, ImGui.GetFontSize(), position, M3.TextU32(color), Glyph(icon));
 	}
 
 	public static void IconCentered(ImDrawListPtr drawList, FontAwesomeIcon icon, Vector2 min, Vector2 max, Vector4 color, float scale = 1f)
@@ -211,7 +211,7 @@ public static class M3Draw
 		var text = Glyph(icon);
 		var size = ImGui.CalcTextSize(text) * scale;
 		var position = min + (((max - min) - size) * 0.5f);
-		drawList.AddText(UiBuilder.IconFont, ImGui.GetFontSize() * scale, position, M3.U32(color), text);
+		drawList.AddText(UiBuilder.IconFont, ImGui.GetFontSize() * scale, position, M3.TextU32(color), text);
 	}
 
 	public static void FocusRing(Vector2 min, Vector2 max, float rounding, ImDrawFlags flags = ImDrawFlags.RoundCornersAll)
@@ -276,7 +276,7 @@ public static class M3Draw
 	public static float WrappedText(string text, Vector2 position, float wrapWidth, Vector4 color)
 	{
 		ImGui.SetCursorScreenPos(position);
-		using (ImRaii.PushColor(ImGuiCol.Text, color))
+		using (ImRaii.PushColor(ImGuiCol.Text, M3.TextColor(color)))
 		{
 			ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + wrapWidth);
 			ImGui.TextUnformatted(text);

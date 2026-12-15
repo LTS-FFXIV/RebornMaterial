@@ -301,7 +301,7 @@ public static partial class M3Widgets
 		if (hasReadout)
 		{
 			drawList.AddText(new Vector2(itemMax.X + (10f * scale), centerY - (textSize.Y * 0.5f)),
-				M3.U32(s.OnSurfaceVariant, enabled ? 1f : M3.DisabledContent), displayValue);
+				M3.TextU32(s.OnSurfaceVariant, enabled ? 1f : M3.DisabledContent), displayValue);
 		}
 
 		if (!editing)
@@ -377,7 +377,7 @@ public static partial class M3Widgets
 				var bubbleMax = bubbleMin + textSize + (padding * 2f);
 				var foreground = ImGui.GetForegroundDrawList();
 				foreground.AddRectFilled(bubbleMin, bubbleMax, M3.U32(s.InverseSurface), M3.ShapeSmall);
-				foreground.AddText(bubbleMin + padding, M3.U32(s.InverseOnSurface), displayValue);
+				foreground.AddText(bubbleMin + padding, M3.TextU32(s.InverseOnSurface), displayValue);
 			}
 		}
 

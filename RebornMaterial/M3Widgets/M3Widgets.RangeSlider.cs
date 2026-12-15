@@ -358,7 +358,7 @@ public static partial class M3Widgets
 
 		M3Draw.FocusRing(itemMin, itemMax, height * 0.5f);
 
-		var readoutColor = M3.U32(s.OnSurfaceVariant, enabled ? 1f : M3.DisabledContent);
+		var readoutColor = M3.TextU32(s.OnSurfaceVariant, enabled ? 1f : M3.DisabledContent);
 		var readoutX = itemMax.X + (10f * scale);
 		var readout = displayValue ?? (integer ? SliderIntReadout(key, (int)Math.Round(lo), (int)Math.Round(hi), true) : SliderReadout(key, format, (float)lo, (float)hi, true));
 		var readoutSize = ImGui.CalcTextSize(readout);
@@ -374,7 +374,7 @@ public static partial class M3Widgets
 			var bubbleMax = bubbleMin + textSize + (padding * 2f);
 			var foreground = ImGui.GetForegroundDrawList();
 			foreground.AddRectFilled(bubbleMin, bubbleMax, M3.U32(s.InverseSurface), M3.ShapeSmall);
-			foreground.AddText(bubbleMin + padding, M3.U32(s.InverseOnSurface), bubble);
+			foreground.AddText(bubbleMin + padding, M3.TextU32(s.InverseOnSurface), bubble);
 		}
 
 		if (reserveReadout && !string.IsNullOrEmpty(readout))

@@ -89,12 +89,12 @@ public static class M3Tree
 		var text = M3Navigation.Truncate(label, MathF.Max(8f * scale, room));
 		var textSize = ImGui.CalcTextSize(text);
 		drawList.AddText(new Vector2(x, min.Y + ((height - textSize.Y) * 0.5f)),
-			M3.U32(color ?? (selected ? s.OnSecondaryContainer : s.OnSurface), 0.95f), text);
+			M3.TextU32(color ?? (selected ? s.OnSecondaryContainer : s.OnSurface), 0.95f), text);
 
 		if (showTrailing && trailing is not null)
 		{
 			drawList.AddText(new Vector2(max.X - (8f * scale) - trailingSize.X, min.Y + ((height - trailingSize.Y) * 0.5f)),
-				M3.U32(s.OnSurfaceVariant, 0.85f), trailing);
+				M3.TextU32(s.OnSurfaceVariant, 0.85f), trailing);
 		}
 
 		M3Draw.FocusRing(min, max, M3.ShapeSmall);

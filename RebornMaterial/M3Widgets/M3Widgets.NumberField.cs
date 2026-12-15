@@ -326,7 +326,7 @@ public static partial class M3Widgets
 			var unitSize = ImGui.CalcTextSize(unit);
 			if (unitX >= min.X + (12f * scale))
 			{
-				drawList.AddText(new Vector2(unitX, min.Y + ((height - unitSize.Y) * 0.5f)), M3.U32(s.OnSurfaceVariant, 0.9f * dim), unit);
+				drawList.AddText(new Vector2(unitX, min.Y + ((height - unitSize.Y) * 0.5f)), M3.TextU32(s.OnSurfaceVariant, 0.9f * dim), unit);
 			}
 		}
 

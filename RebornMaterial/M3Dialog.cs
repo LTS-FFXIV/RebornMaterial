@@ -81,7 +81,7 @@ public static class M3Dialog
 		if (!string.IsNullOrEmpty(supporting))
 		{
 			ImGui.Dummy(new Vector2(0f, 8f * scale));
-			using var color = ImRaii.PushColor(ImGuiCol.Text, s.OnSurfaceVariant);
+			using var color = ImRaii.PushColor(ImGuiCol.Text, M3.TextColor(s.OnSurfaceVariant));
 			M3Draw.TextWrapped(supporting);
 		}
 
