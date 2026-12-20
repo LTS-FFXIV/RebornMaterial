@@ -78,7 +78,13 @@ public static partial class M3Widgets
 		else if (listening)
 		{
 			M3.CaptureEscape();
-			if (!effectivelyEnabled || ImGui.IsKeyPressed(ImGuiKey.Escape) || ImGui.IsMouseClicked(ImGuiMouseButton.Left))
+			if (!effectivelyEnabled
+				|| !ImGui.IsWindowFocused(ImGuiFocusedFlags.RootAndChildWindows)
+				|| ImGui.IsKeyPressed(ImGuiKey.Escape)
+				|| ImGui.IsKeyPressed(ImGuiKey.GamepadFaceRight)
+				|| ImGui.IsMouseClicked(ImGuiMouseButton.Left)
+				|| ImGui.IsMouseClicked(ImGuiMouseButton.Right)
+				|| ImGui.IsMouseClicked(ImGuiMouseButton.Middle))
 			{
 				_listeningHotkey = 0;
 				listening = false;
@@ -142,9 +148,9 @@ public static partial class M3Widgets
 		textX += iconSize.X + (10f * scale);
 
 		var text = listening ? "Press a key" : HotkeyLabel(hotkey);
-		var pulseAlpha = M3.ReducedMotion ? 1f : 0.65f + (0.35f * MathF.Sin((float)(ImGui.GetTime() * (5.0 / M3.MotionScale))));
+		var pulseAlpha = M3.ReducedMotion ? 1f : 0.925f + (0.075f * MathF.Sin((float)(ImGui.GetTime() * (5.0 / M3.MotionScale))));
 		var color = listening ? M3.Alpha(s.Primary, pulseAlpha)
-			: hotkey.IsEmpty ? M3.Alpha(s.OnSurfaceVariant, 0.8f * dim)
+			: hotkey.IsEmpty ? M3.Alpha(s.OnSurfaceVariant, dim)
 			: M3.Alpha(s.OnSurface, 0.95f * dim);
 		var display = M3Navigation.Truncate(text, MathF.Max(8f * scale, max.X - clearWidth - textX - (8f * scale)));
 		var textSize = ImGui.CalcTextSize(display);
@@ -279,6 +285,7 @@ public static partial class M3Widgets
 	private static void ResetHotkeys()
 	{
 		_listeningHotkey = 0;
+		_listeningFrame = 0;
 		_heldModifier = VirtualKey.NO_KEY;
 		_hotkeyLabels.Clear();
 	}

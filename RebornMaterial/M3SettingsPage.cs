@@ -31,6 +31,19 @@ public sealed class M3SettingsGroup(string id, string title, FontAwesomeIcon ico
 
 public sealed class M3SettingsPage(string id, string label, FontAwesomeIcon icon, string description, params M3SettingsGroup[] groups)
 {
+	private readonly string[] _cardIds = CreateCardIds(id, groups);
+
+	private static string[] CreateCardIds(string pageId, M3SettingsGroup[] groups)
+	{
+		var ids = new string[groups.Length];
+		for (var i = 0; i < groups.Length; i++)
+		{
+			ids[i] = $"settings_{pageId}_{groups[i].Id}";
+		}
+
+		return ids;
+	}
+
 	public string Id { get; } = id;
 
 	public string Label { get; } = label;
@@ -44,8 +57,9 @@ public sealed class M3SettingsPage(string id, string label, FontAwesomeIcon icon
 	public void Draw()
 	{
 		var accent = 0;
-		foreach (var group in Groups)
+		for (var i = 0; i < Groups.Length; i++)
 		{
+			var group = Groups[i];
 			var anyVisible = false;
 			foreach (var entry in group.Entries)
 			{
@@ -61,7 +75,7 @@ public sealed class M3SettingsPage(string id, string label, FontAwesomeIcon icon
 				continue;
 			}
 
-			using var card = M3Card.Begin($"settings_{Id}_{group.Id}", group.Title, group.Icon, M3.AccentFor(accent++), M3CardStyle.Filled, group.Subtitle);
+			using var card = M3Card.Begin(_cardIds[i], group.Title, group.Icon, M3.AccentFor(accent++), M3CardStyle.Filled, group.Subtitle);
 			foreach (var entry in group.Entries)
 			{
 				if (entry.IsVisible)
@@ -100,6 +114,10 @@ public sealed class M3SettingsSearchResult(M3SettingsPage page, M3SettingsGroup 
 public static class M3SettingsSearch
 {
 	private const int MaxResults = 40;
+	private static string? _lastEmptyQuery;
+	private static string _lastEmptyMessage = string.Empty;
+	private static int _lastOverflowCount = -1;
+	private static string _lastOverflowMessage = string.Empty;
 
 	public static void Find(IEnumerable<M3SettingsPage> pages, string text, List<M3SettingsSearchResult> results)
 	{
@@ -143,7 +161,13 @@ public static class M3SettingsSearch
 	{
 		if (results.Count == 0)
 		{
-			M3Widgets.EmptyState("##m3_settings_search_empty", "No settings found", $"Nothing matches \"{text.Trim()}\". Try a shorter or different word.",
+			if (_lastEmptyQuery != text)
+			{
+				_lastEmptyQuery = text;
+				_lastEmptyMessage = $"Nothing matches \"{text.Trim()}\". Try a shorter or different word.";
+			}
+
+			M3Widgets.EmptyState("##m3_settings_search_empty", "No settings found", _lastEmptyMessage,
 				FontAwesomeIcon.Search);
 			return null;
 		}
@@ -153,7 +177,13 @@ public static class M3SettingsSearch
 		{
 			if (i >= MaxResults)
 			{
-				M3Text.Draw($"Showing the first {MaxResults} of {results.Count} groups. Refine the search to see the rest.", M3TextStyle.Muted, true);
+				if (_lastOverflowCount != results.Count)
+				{
+					_lastOverflowCount = results.Count;
+					_lastOverflowMessage = $"Showing the first {MaxResults} of {results.Count} groups. Refine the search to see the rest.";
+				}
+
+				M3Text.Draw(_lastOverflowMessage, M3TextStyle.Muted, true);
 				break;
 			}
 

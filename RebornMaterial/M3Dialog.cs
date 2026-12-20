@@ -47,7 +47,7 @@ public static class M3Dialog
 			ImGui.GetStateStorage().SetInt(BlockConfirmFrame, ImGui.GetFrameCount());
 		}
 
-		if (dismissible && ImGui.IsKeyPressed(ImGuiKey.Escape) && !ImGui.IsAnyItemActive()
+		if (dismissible && ImGui.IsKeyPressed(ImGuiKey.Escape, false) && !ImGui.IsAnyItemActive()
 			&& ImGui.IsWindowFocused(ImGuiFocusedFlags.ChildWindows | ImGuiFocusedFlags.NoPopupHierarchy))
 		{
 			ImGui.CloseCurrentPopup();
@@ -141,6 +141,12 @@ public static class M3Dialog
 		var appearing = ImGui.IsWindowAppearing();
 
 		var pressed = -1;
+		var widths = actions.Length <= 16 ? stackalloc float[actions.Length] : new float[actions.Length];
+		for (var i = 0; i < actions.Length; i++)
+		{
+			widths[i] = MathF.Min(M3Widgets.ButtonWidth(actions[i].Icon, actions[i].Label), available);
+		}
+
 		var rowStart = 0;
 		while (rowStart < actions.Length)
 		{
@@ -148,7 +154,7 @@ public static class M3Dialog
 			var rowWidth = 0f;
 			while (rowEnd < actions.Length)
 			{
-				var width = MathF.Min(M3Widgets.ButtonWidth(actions[rowEnd].Icon, actions[rowEnd].Label), available);
+				var width = widths[rowEnd];
 				var next = rowWidth + (rowEnd > rowStart ? gap : 0f) + width;
 				if (rowEnd > rowStart && next > available)
 				{
@@ -174,8 +180,7 @@ public static class M3Dialog
 				}
 
 				ImGui.PushID(i);
-				var width = MathF.Min(M3Widgets.ButtonWidth(action.Icon, action.Label), available);
-				var clicked = M3Widgets.Button("##dialog_action", action.Label, action.Style, action.Icon, width, action.Enabled);
+				var clicked = M3Widgets.Button("##dialog_action", action.Label, action.Style, action.Icon, widths[i], action.Enabled);
 				ImGui.PopID();
 				if (clicked)
 				{
@@ -212,16 +217,21 @@ public static class M3Dialog
 			&& !ImGui.IsAnyItemActive() && !ImGui.GetIO().WantTextInput;
 	}
 
-	public readonly struct Scope(bool open) : IDisposable
+	public struct Scope(bool open) : IDisposable
 	{
-		public bool IsOpen => open;
+		private bool _disposed;
+
+		public readonly bool IsOpen => open;
 
 		public void Dispose()
 		{
-			if (open)
+			if (_disposed || !open)
 			{
-				ImGui.EndPopup();
+				return;
 			}
+
+			_disposed = true;
+			ImGui.EndPopup();
 		}
 	}
 }

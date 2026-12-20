@@ -17,14 +17,18 @@ public static class M3SubGroup
 		return new Scope(start, indent, accent ?? M3.Scheme.OutlineVariant);
 	}
 
-	public readonly struct Scope(Vector2 start, float indent, Vector4 accent) : IDisposable
+	public struct Scope(Vector2 start, float indent, Vector4 accent) : IDisposable
 	{
+		private bool _disposed;
+
 		public void Dispose()
 		{
-			if (indent <= 0f)
+			if (_disposed || indent <= 0f)
 			{
 				return;
 			}
+
+			_disposed = true;
 
 			var scale = M3.Scale;
 			ImGui.Dummy(new Vector2(0f, 2f * scale));
@@ -116,9 +120,10 @@ public static class M3SettingRow
 
 		var texture = M3Draw.Usable(leadingTexture) ? leadingTexture : null;
 		var textureExtent = texture == null ? 0f : leadingTextureSize * scale;
+		var leadingIconSize = texture == null && leadingIcon != FontAwesomeIcon.None ? M3Draw.MeasureIcon(leadingIcon) : Vector2.Zero;
 		var iconWidth = texture != null
 			? textureExtent + (10f * scale)
-			: IconWidth(leadingIcon);
+			: leadingIcon != FontAwesomeIcon.None ? leadingIconSize.X + (10f * scale) : 0f;
 		var textLeft = min.X + PaddingX + iconWidth;
 		var innerWidth = InnerWidth(width, iconWidth);
 
@@ -167,9 +172,8 @@ public static class M3SettingRow
 		}
 		else if (leadingIcon != FontAwesomeIcon.None)
 		{
-			var iconSize = M3Draw.MeasureIcon(leadingIcon);
 			M3Draw.Icon(drawList, leadingIcon,
-				new Vector2(min.X + PaddingX, min.Y + PaddingY + ((headlineHeight - iconSize.Y) * 0.5f)),
+				new Vector2(min.X + PaddingX, min.Y + PaddingY + ((headlineHeight - leadingIconSize.Y) * 0.5f)),
 				M3.Alpha(s.Primary, disabled ? M3.DisabledContent : 0.9f));
 		}
 
@@ -244,7 +248,8 @@ public static class M3SettingRow
 				}
 
 				cut = Math.Min(cut, paragraph.Length);
-				var width = cut > 0 ? MathF.Min(ImGui.CalcTextSize(paragraph[..cut]).X, wrapWidth) : 0f;
+				var lineSpan = cut > 0 ? paragraph[..cut].TrimEnd(" \t"u8) : [];
+				var width = lineSpan.Length > 0 ? MathF.Min(ImGui.CalcTextSize(lineSpan).X, wrapWidth) : 0f;
 				if (width > 0f)
 				{
 					drawList.AddLine(new Vector2(origin.X, y), new Vector2(origin.X + width, y), color, thickness);
@@ -276,8 +281,10 @@ public static class M3SettingRow
 		var description = TakeDescription(label, ref supporting);
 		var width = RowWidth;
 
-		var iconWidth = leadingIcon == FontAwesomeIcon.None ? 0f : M3Draw.MeasureIcon(leadingIcon).X + (12f * scale);
-		var trailingWidth = trailingIcon == FontAwesomeIcon.None ? 0f : M3Draw.MeasureIcon(trailingIcon).X + (12f * scale);
+		var leadingIconSize = leadingIcon == FontAwesomeIcon.None ? Vector2.Zero : M3Draw.MeasureIcon(leadingIcon);
+		var trailingIconSize = trailingIcon == FontAwesomeIcon.None ? Vector2.Zero : M3Draw.MeasureIcon(trailingIcon);
+		var iconWidth = leadingIcon == FontAwesomeIcon.None ? 0f : leadingIconSize.X + (12f * scale);
+		var trailingWidth = trailingIcon == FontAwesomeIcon.None ? 0f : trailingIconSize.X + (12f * scale);
 		var textWidth = MathF.Max(32f * scale, width - (PaddingX * 2f) - iconWidth - trailingWidth);
 
 		var labelSize = ImGui.CalcTextSize(label, false, textWidth);
@@ -311,7 +318,7 @@ public static class M3SettingRow
 			ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
 		}
 
-		if (mouseOver)
+		if (mouseOver || M3Tooltip.ItemFocused())
 		{
 			M3Tooltip.Show(description);
 		}
@@ -319,8 +326,7 @@ public static class M3SettingRow
 		var textLeft = min.X + PaddingX + iconWidth;
 		if (leadingIcon != FontAwesomeIcon.None)
 		{
-			var iconSize = M3Draw.MeasureIcon(leadingIcon);
-			M3Draw.Icon(drawList, leadingIcon, new Vector2(min.X + PaddingX, min.Y + PaddingY + ((labelSize.Y - iconSize.Y) * 0.5f)), M3.Alpha(tone, dim));
+			M3Draw.Icon(drawList, leadingIcon, new Vector2(min.X + PaddingX, min.Y + PaddingY + ((labelSize.Y - leadingIconSize.Y) * 0.5f)), M3.Alpha(tone, dim));
 		}
 
 		_ = M3Draw.WrappedText(label, new Vector2(textLeft, min.Y + PaddingY), textWidth, M3.Alpha(s.OnSurface, 0.95f * dim));
@@ -334,9 +340,8 @@ public static class M3SettingRow
 
 		if (trailingIcon != FontAwesomeIcon.None)
 		{
-			var iconSize = M3Draw.MeasureIcon(trailingIcon);
 			M3Draw.Icon(drawList, trailingIcon,
-				new Vector2(max.X - PaddingX - iconSize.X, min.Y + ((height - iconSize.Y) * 0.5f)),
+				new Vector2(max.X - PaddingX - trailingIconSize.X, min.Y + ((height - trailingIconSize.Y) * 0.5f)),
 				M3.Alpha(s.OnSurfaceVariant, (hovered ? 1f : 0.7f) * dim));
 		}
 

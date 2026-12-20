@@ -297,9 +297,7 @@ public abstract class M3ShellWindow(string name, string idPrefix, string title, 
 
 	private float DrawerWidth()
 	{
-		var title = ImGui.CalcTextSize(_title).X;
 		var signature = new HashCode();
-		signature.Add(title);
 		signature.Add(Scale);
 		signature.Add(ImGui.GetFontSize());
 		for (var i = 0; i < _visible.Count; i++)
@@ -311,7 +309,7 @@ public abstract class M3ShellWindow(string name, string idPrefix, string title, 
 		var hash = signature.ToHashCode();
 		if (hash != _drawerSignature || _drawerWidest <= 0f)
 		{
-			var widest = title * 0.6f;
+			var widest = ImGui.CalcTextSize(_title).X * 0.6f;
 			for (var i = 0; i < _visible.Count; i++)
 			{
 				widest = MathF.Max(widest, ImGui.CalcTextSize(_visible[i].Label).X + (_badges[i] is { Length: > 0 } badge ? ImGui.CalcTextSize(badge).X + (20f * Scale) : 0f));
@@ -403,7 +401,8 @@ public abstract class M3ShellWindow(string name, string idPrefix, string title, 
 	private void DrawBrand(float width, bool expanded)
 	{
 		var s = M3.Scheme;
-		var size = MathF.Min(40f * Scale, width);
+		width = MathF.Max(1f, width);
+		var size = MathF.Max(1f, MathF.Min(40f * Scale, width));
 		var origin = ImGui.GetCursorScreenPos();
 		var height = size + (2f * M3.Space1);
 		var home = _visible.Count > 0 ? _visible[0] : null;
@@ -447,7 +446,8 @@ public abstract class M3ShellWindow(string name, string idPrefix, string title, 
 				versionHeight = version.Length > 0 ? ImGui.CalcTextSize(version).Y : 0f;
 			}
 
-			var top = tileMin.Y + ((size - titleHeight - versionHeight - (2f * Scale)) * 0.5f);
+			var gap = version.Length > 0 ? 2f * Scale : 0f;
+			var top = tileMin.Y + ((size - titleHeight - versionHeight - gap) * 0.5f);
 			drawList.AddText(titleFont, titleSize, new Vector2(textX, top), M3.TextU32(s.OnSurface), _title);
 
 			if (version.Length > 0)
