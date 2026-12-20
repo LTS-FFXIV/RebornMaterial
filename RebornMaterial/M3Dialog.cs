@@ -27,6 +27,7 @@ public static class M3Dialog
 		var scale = M3.Scale;
 
 		ImGui.SetNextWindowSizeConstraints(new Vector2(width * scale, 0f), new Vector2(MathF.Max(width, 560f) * scale, 720f * scale));
+		KeepOnTop();
 
 		bool open;
 		using (ImRaii.PushStyle(ImGuiStyleVar.WindowPadding, new Vector2(24f, 24f) * scale)
@@ -87,6 +88,26 @@ public static class M3Dialog
 
 		ImGui.Dummy(new Vector2(0f, 8f * scale));
 		return new Scope(true);
+	}
+
+	private static unsafe void KeepOnTop()
+	{
+		var host = ImGui.GetWindowViewport();
+		if (host.IsNull)
+		{
+			host = ImGui.GetMainViewport();
+		}
+
+		ImGui.SetNextWindowPos(host.Pos + (host.Size * 0.5f), ImGuiCond.Appearing, new Vector2(0.5f));
+
+		var windowClass = new ImGuiWindowClass
+		{
+			ParentViewportId = uint.MaxValue,
+			ViewportFlagsOverrideSet = ImGui.GetPlatformIO().Viewports.Size > 1
+				? ImGuiViewportFlags.NoAutoMerge | ImGuiViewportFlags.TopMost
+				: ImGuiViewportFlags.None,
+		};
+		ImGui.SetNextWindowClass(new ImGuiWindowClassPtr(&windowClass));
 	}
 
 	public static int Actions(ReadOnlySpan<M3DialogAction> actions)
