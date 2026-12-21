@@ -61,6 +61,10 @@ public readonly struct M3RowInfo
 	public bool ControlBelow { get; init; }
 
 	public string? Tooltip { get; init; }
+
+	public Vector2 AccessoryPosition { get; init; }
+
+	public float AccessorySize { get; init; }
 }
 
 public static class M3SettingRow
@@ -68,6 +72,18 @@ public static class M3SettingRow
 	private static float PaddingX => M3Style.Spacing(12f, 8f);
 	private static float PaddingY => M3Style.Spacing(9f, 5f);
 	private static float ControlGap => M3Style.Spacing(16f, 10f);
+	private static float AccessoryGap => M3Style.Spacing(6f, 4f);
+
+	private static float _reserveNext;
+
+	public static M3RowInfo LastRow { get; private set; }
+
+	public static M3RowInfo ReservedRow { get; private set; }
+
+	public static void ReserveNext(float size)
+	{
+		_reserveNext = MathF.Max(0f, size);
+	}
 
 	private static float MinLabelWidth => 120f * M3.Scale;
 
@@ -114,6 +130,9 @@ public static class M3SettingRow
 		var s = M3.Scheme;
 		var scale = M3.Scale;
 		var description = TakeDescription(label, ref supporting);
+		var accessory = _reserveNext;
+		_reserveNext = 0f;
+		var accessoryRoom = accessory > 0f ? accessory + AccessoryGap : 0f;
 
 		var min = ImGui.GetCursorScreenPos();
 		var width = RowWidth;
@@ -128,10 +147,10 @@ public static class M3SettingRow
 		var innerWidth = InnerWidth(width, iconWidth);
 
 		var hasControl = controlSize.X > 0f && controlSize.Y > 0f;
-		var controlBelow = hasControl && innerWidth - controlSize.X - ControlGap < MinLabelWidth;
+		var controlBelow = hasControl && innerWidth - controlSize.X - accessoryRoom - ControlGap < MinLabelWidth;
 		var labelWidth = hasControl && !controlBelow
-			? MathF.Max(32f * scale, innerWidth - controlSize.X - ControlGap)
-			: innerWidth;
+			? MathF.Max(32f * scale, innerWidth - controlSize.X - accessoryRoom - ControlGap)
+			: MathF.Max(32f * scale, innerWidth - accessoryRoom);
 
 		var labelSize = string.IsNullOrEmpty(label) ? Vector2.Zero : ImGui.CalcTextSize(label, false, labelWidth);
 
@@ -145,7 +164,7 @@ public static class M3SettingRow
 		var headlineHeight = hasControl && !controlBelow
 			? MathF.Max(labelSize.Y, controlSize.Y)
 			: labelSize.Y;
-		headlineHeight = MathF.Max(headlineHeight, textureExtent);
+		headlineHeight = MathF.Max(MathF.Max(headlineHeight, textureExtent), accessory);
 		var belowHeight = hasControl && controlBelow ? controlSize.Y + (8f * scale) : 0f;
 		var height = (PaddingY * 2f) + headlineHeight + supportingHeight + belowHeight;
 
@@ -206,7 +225,11 @@ public static class M3SettingRow
 			ImGui.SetCursorScreenPos(controlPosition);
 		}
 
-		return new M3RowInfo
+		var accessoryX = hasControl && !controlBelow
+			? controlPosition.X - AccessoryGap - accessory
+			: max.X - PaddingX - accessory;
+
+		LastRow = new M3RowInfo
 		{
 			Min = min,
 			Max = max,
@@ -215,7 +238,15 @@ public static class M3SettingRow
 			Hovered = hovered,
 			ControlBelow = controlBelow,
 			Tooltip = description,
+			AccessoryPosition = new Vector2(accessoryX, min.Y + PaddingY + ((headlineHeight - accessory) * 0.5f)),
+			AccessorySize = accessory,
 		};
+		if (accessory > 0f)
+		{
+			ReservedRow = LastRow;
+		}
+
+		return LastRow;
 	}
 
 	private static void StrikeLines(ImDrawListPtr drawList, string label, Vector2 origin, float wrapWidth, uint color, float thickness)
