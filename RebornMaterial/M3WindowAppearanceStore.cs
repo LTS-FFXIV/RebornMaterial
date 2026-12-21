@@ -7,6 +7,8 @@ public sealed class M3WindowAppearanceStore
 	private readonly Dictionary<M3Window, (string Id, float? Opacity, float? Blur)> _known = [];
 	private bool _pending;
 
+	public bool Pending => _pending;
+
 	public bool Sync(WindowSystem windowSystem, Dictionary<string, float> opacities, Dictionary<string, float> blurs, bool includeClosed = false)
 	{
 		var changed = false;
@@ -17,17 +19,17 @@ public sealed class M3WindowAppearanceStore
 				continue;
 			}
 
-			var fold = m3 as M3FoldWindow;
+			var blurWindow = m3 as IM3BackgroundBlur;
 			if (!_known.TryGetValue(m3, out var known))
 			{
 				var id = StableId(m3.WindowName);
 				m3.WindowOpacity = opacities.TryGetValue(id, out var opacity) ? NormalizeOpacity(opacity) : null;
-				if (fold != null)
+				if (blurWindow != null)
 				{
-					fold.BackgroundBlur = blurs.TryGetValue(id, out var blur) ? NormalizeBlur(blur) : null;
+					blurWindow.BackgroundBlur = blurs.TryGetValue(id, out var blur) ? NormalizeBlur(blur) : null;
 				}
 
-				_known[m3] = (id, m3.WindowOpacity, fold?.BackgroundBlur);
+				_known[m3] = (id, m3.WindowOpacity, blurWindow?.BackgroundBlur);
 				continue;
 			}
 
@@ -37,7 +39,7 @@ public sealed class M3WindowAppearanceStore
 			}
 
 			var currentOpacity = m3.WindowOpacity;
-			var currentBlur = fold?.BackgroundBlur;
+			var currentBlur = blurWindow?.BackgroundBlur;
 			if (currentOpacity == known.Opacity && currentBlur == known.Blur)
 			{
 				continue;
@@ -45,7 +47,7 @@ public sealed class M3WindowAppearanceStore
 
 			_known[m3] = (known.Id, currentOpacity, currentBlur);
 			Store(opacities, known.Id, NormalizeOpacity(currentOpacity));
-			if (fold != null)
+			if (blurWindow != null)
 			{
 				Store(blurs, known.Id, NormalizeBlur(currentBlur));
 			}
