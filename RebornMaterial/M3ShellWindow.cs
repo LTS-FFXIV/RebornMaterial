@@ -9,6 +9,8 @@ public abstract class M3ShellWindow(string name, string idPrefix, string title, 
 	private readonly List<M3Page> _pages = [];
 	private readonly List<M3Page> _visible = [];
 	private readonly List<string?> _badges = [];
+	private readonly List<M3Page> _navigable = [];
+	private readonly List<string?> _navBadges = [];
 	private readonly List<M3NavItem> _navItems = [];
 	private readonly string _title = title;
 	private readonly string _idPrefix = idPrefix;
@@ -31,6 +33,8 @@ public abstract class M3ShellWindow(string name, string idPrefix, string title, 
 	private string _loggedPageError = string.Empty;
 	private string _version = string.Empty;
 	private string _versionSource = string.Empty;
+	private double _brandPressStart = -1;
+	private bool _brandHeld;
 
 	private string _searchText = string.Empty;
 	private bool _railSearch;
@@ -52,10 +56,13 @@ public abstract class M3ShellWindow(string name, string idPrefix, string title, 
 			_page = null;
 			foreach (var page in _pages)
 			{
-				if (IsShown(page))
+				if (IsShown(page) && (page.InNavigation || _page == null))
 				{
 					_page = page;
-					break;
+					if (page.InNavigation)
+					{
+						break;
+					}
 				}
 			}
 
@@ -109,6 +116,14 @@ public abstract class M3ShellWindow(string name, string idPrefix, string title, 
 	}
 
 	protected virtual bool GamepadPageStepping => true;
+
+	protected virtual string? BrandPageId => null;
+
+	protected virtual float BrandHoldSeconds => 0f;
+
+	protected virtual void OnBrandHeld()
+	{
+	}
 
 	protected void AddPage(M3Page page)
 	{
@@ -284,12 +299,20 @@ public abstract class M3ShellWindow(string name, string idPrefix, string title, 
 		_visibleFrame = -1;
 		_visible.Clear();
 		_badges.Clear();
+		_navigable.Clear();
+		_navBadges.Clear();
 		foreach (var page in _pages)
 		{
 			if (page.IsVisible)
 			{
+				var badge = page.Badge;
 				_visible.Add(page);
-				_badges.Add(page.Badge);
+				_badges.Add(badge);
+				if (page.InNavigation)
+				{
+					_navigable.Add(page);
+					_navBadges.Add(badge);
+				}
 			}
 		}
 
@@ -299,7 +322,7 @@ public abstract class M3ShellWindow(string name, string idPrefix, string title, 
 
 	private void StepPageFromGamepad()
 	{
-		if (!GamepadPageStepping || Searching || _visible.Count < 2)
+		if (!GamepadPageStepping || Searching || _navigable.Count < 2)
 		{
 			return;
 		}
@@ -311,8 +334,8 @@ public abstract class M3ShellWindow(string name, string idPrefix, string title, 
 		}
 
 		var current = CurrentPage;
-		var next = M3Navigation.Step(current == null ? -1 : _visible.IndexOf(current), _visible.Count, step);
-		ShowPage(_visible[next].Id);
+		var next = M3Navigation.Step(current == null ? -1 : _navigable.IndexOf(current), _navigable.Count, step);
+		ShowPage(_navigable[next].Id);
 	}
 
 	private string ContentId(M3Page page)
@@ -346,19 +369,19 @@ public abstract class M3ShellWindow(string name, string idPrefix, string title, 
 		var signature = new HashCode();
 		signature.Add(Scale);
 		signature.Add(ImGui.GetFontSize());
-		for (var i = 0; i < _visible.Count; i++)
+		for (var i = 0; i < _navigable.Count; i++)
 		{
-			signature.Add(_visible[i].Label);
-			signature.Add(_badges[i]);
+			signature.Add(_navigable[i].Label);
+			signature.Add(_navBadges[i]);
 		}
 
 		var hash = signature.ToHashCode();
 		if (hash != _drawerSignature || _drawerWidest <= 0f)
 		{
 			var widest = ImGui.CalcTextSize(_title).X * 0.6f;
-			for (var i = 0; i < _visible.Count; i++)
+			for (var i = 0; i < _navigable.Count; i++)
 			{
-				widest = MathF.Max(widest, ImGui.CalcTextSize(_visible[i].Label).X + (_badges[i] is { Length: > 0 } badge ? ImGui.CalcTextSize(badge).X + (20f * Scale) : 0f));
+				widest = MathF.Max(widest, ImGui.CalcTextSize(_navigable[i].Label).X + (_navBadges[i] is { Length: > 0 } badge ? ImGui.CalcTextSize(badge).X + (20f * Scale) : 0f));
 			}
 
 			_drawerSignature = hash;
@@ -438,11 +461,11 @@ public abstract class M3ShellWindow(string name, string idPrefix, string title, 
 		var tools = M3.Scheme.Tertiary;
 		var searching = Searching;
 		_navItems.Clear();
-		for (var i = 0; i < _visible.Count; i++)
+		for (var i = 0; i < _navigable.Count; i++)
 		{
-			var page = _visible[i];
+			var page = _navigable[i];
 			_navItems.Add(new M3NavItem(page.Id, page.Label, page.Icon, !searching && page == current, page.Tooltip ?? page.Description,
-				page.Tool ? tools : null, _badges[i], Section: page.Section));
+				page.Tool ? tools : null, _navBadges[i], page.SeparatorAfter, page.Section.Length > 0 ? page.Section : null));
 		}
 
 		if (M3Navigation.Draw(_navItemsId, _navItems, expanded, iconsOnly) is { } clicked)
@@ -458,10 +481,14 @@ public abstract class M3ShellWindow(string name, string idPrefix, string title, 
 		var size = MathF.Max(1f, MathF.Min(40f * Scale, width));
 		var origin = ImGui.GetCursorScreenPos();
 		var height = size + (2f * M3.Space1);
-		var home = _visible.Count > 0 ? _visible[0] : null;
+		var home = BrandPage();
 
 		var pressed = ImGui.InvisibleButton(_brandId, new Vector2(width, height));
 		var hovered = ImGui.IsItemHovered();
+		if (TrackBrandHold(ImGui.IsItemActive()))
+		{
+			pressed = false;
+		}
 		var drawList = ImGui.GetWindowDrawList();
 		if (hovered)
 		{
@@ -514,6 +541,52 @@ public abstract class M3ShellWindow(string name, string idPrefix, string title, 
 		{
 			ShowPage(home.Id);
 		}
+	}
+
+	private M3Page? BrandPage()
+	{
+		if (BrandPageId is { } id)
+		{
+			foreach (var page in _visible)
+			{
+				if (page.Id == id)
+				{
+					return page;
+				}
+			}
+		}
+
+		return _navigable.Count > 0 ? _navigable[0] : null;
+	}
+
+	private bool TrackBrandHold(bool active)
+	{
+		var hold = BrandHoldSeconds;
+		if (hold <= 0f)
+		{
+			return false;
+		}
+
+		if (!active)
+		{
+			var held = _brandHeld;
+			_brandPressStart = -1;
+			_brandHeld = false;
+			return held;
+		}
+
+		var now = ImGui.GetTime();
+		if (_brandPressStart < 0)
+		{
+			_brandPressStart = now;
+		}
+		else if (!_brandHeld && now - _brandPressStart >= hold)
+		{
+			_brandHeld = true;
+			OnBrandHeld();
+		}
+
+		return _brandHeld;
 	}
 
 	private void DrawSearchField(float width)

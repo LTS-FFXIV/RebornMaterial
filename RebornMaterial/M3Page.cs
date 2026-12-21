@@ -11,12 +11,18 @@ public sealed class M3Page(
 	Func<bool>? visible = null,
 	Func<string?>? badge = null,
 	bool tool = false,
-	string? tooltip = null)
+	string? tooltip = null,
+	bool inNavigation = true,
+	bool separatorAfter = false)
 {
 	private readonly Func<bool>? _visible = visible;
 	private readonly Func<string?>? _badge = badge;
 
 	public string Id { get; } = id;
+
+	public bool InNavigation { get; } = inNavigation;
+
+	public bool SeparatorAfter { get; } = separatorAfter;
 
 	public string Label => M3Localization.T(label);
 
