@@ -3,8 +3,15 @@ namespace RebornMaterial;
 public sealed class M3SettingsEntry(string search, Action draw, Func<bool>? visible = null)
 {
 	private readonly Func<bool>? _visible = visible;
+	private readonly Func<string>? _search;
 
-	public string Search { get; } = search;
+	public M3SettingsEntry(Func<string> search, Action draw, Func<bool>? visible = null)
+		: this(string.Empty, draw, visible)
+	{
+		_search = search;
+	}
+
+	public string Search => _search?.Invoke() ?? search;
 
 	public Action Draw { get; } = draw;
 
@@ -20,11 +27,11 @@ public sealed class M3SettingsGroup(string id, string title, FontAwesomeIcon ico
 {
 	public string Id { get; } = id;
 
-	public string Title { get; } = title;
+	public string Title => M3Localization.T(title);
 
 	public FontAwesomeIcon Icon { get; } = icon;
 
-	public string? Subtitle { get; } = subtitle;
+	public string? Subtitle => M3Localization.TOrNull(subtitle);
 
 	public M3SettingsEntry[] Entries { get; } = entries;
 }
@@ -46,11 +53,11 @@ public sealed class M3SettingsPage(string id, string label, FontAwesomeIcon icon
 
 	public string Id { get; } = id;
 
-	public string Label { get; } = label;
+	public string Label => M3Localization.T(label);
 
 	public FontAwesomeIcon Icon { get; } = icon;
 
-	public string Description { get; } = description;
+	public string Description => M3Localization.T(description);
 
 	public M3SettingsGroup[] Groups { get; } = groups;
 
@@ -104,11 +111,25 @@ public sealed class M3SettingsSearchResult(M3SettingsPage page, M3SettingsGroup 
 
 	internal string CardId => _cardId ??= $"search_{Page.Id}_{Group.Id}";
 
-	internal string CardTitle => _cardTitle ??= $"{Page.Label} › {Group.Title}";
+	internal string CardTitle => Localized(ref _cardTitle) ?? (_cardTitle = $"{Page.Label} › {Group.Title}");
 
 	internal string OpenId => _openId ??= $"##search_open_{Page.Id}_{Group.Id}";
 
-	internal string OpenLabel => _openLabel ??= $"Open {Page.Label}";
+	internal string OpenLabel => Localized(ref _openLabel) ?? (_openLabel = string.Format(M3Localization.T("Open {0}"), Page.Label));
+
+	private int _localizationVersion = M3Localization.Version;
+
+	private string? Localized(ref string? cache)
+	{
+		if (_localizationVersion != M3Localization.Version)
+		{
+			_localizationVersion = M3Localization.Version;
+			_cardTitle = null;
+			_openLabel = null;
+		}
+
+		return cache;
+	}
 }
 
 public static class M3SettingsSearch
@@ -164,10 +185,10 @@ public static class M3SettingsSearch
 			if (_lastEmptyQuery != text)
 			{
 				_lastEmptyQuery = text;
-				_lastEmptyMessage = $"Nothing matches \"{text.Trim()}\". Try a shorter or different word.";
+				_lastEmptyMessage = string.Format(M3Localization.T("Nothing matches \"{0}\". Try a shorter or different word."), text.Trim());
 			}
 
-			M3Widgets.EmptyState("##m3_settings_search_empty", "No settings found", _lastEmptyMessage,
+			M3Widgets.EmptyState("##m3_settings_search_empty", M3Localization.T("No settings found"), _lastEmptyMessage,
 				FontAwesomeIcon.Search);
 			return null;
 		}
@@ -180,7 +201,7 @@ public static class M3SettingsSearch
 				if (_lastOverflowCount != results.Count)
 				{
 					_lastOverflowCount = results.Count;
-					_lastOverflowMessage = $"Showing the first {MaxResults} of {results.Count} groups. Refine the search to see the rest.";
+					_lastOverflowMessage = string.Format(M3Localization.T("Showing the first {0} of {1} groups. Refine the search to see the rest."), MaxResults, results.Count);
 				}
 
 				M3Text.Draw(_lastOverflowMessage, M3TextStyle.Muted, true);

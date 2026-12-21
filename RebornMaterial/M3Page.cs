@@ -18,13 +18,13 @@ public sealed class M3Page(
 
 	public string Id { get; } = id;
 
-	public string Label { get; } = label;
+	public string Label => M3Localization.T(label);
 
 	public FontAwesomeIcon Icon { get; } = icon;
 
-	public string Section { get; } = section;
+	public string Section => M3Localization.T(section);
 
-	public string? Description { get; } = description;
+	public string? Description => M3Localization.TOrNull(description);
 
 	public Action Draw { get; } = draw;
 
@@ -32,7 +32,7 @@ public sealed class M3Page(
 
 	public bool Tool { get; } = tool;
 
-	public string? Tooltip { get; } = tooltip;
+	public string? Tooltip => M3Localization.TOrNull(tooltip);
 
 	public bool IsVisible => _visible?.Invoke() ?? true;
 

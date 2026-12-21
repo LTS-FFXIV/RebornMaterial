@@ -116,6 +116,48 @@ public abstract class M3ShellWindow(string name, string idPrefix, string title, 
 		_visibleFrame = -1;
 	}
 
+	protected void SetPages(IEnumerable<M3Page> pages)
+	{
+		var currentId = _page?.Id;
+		_pages.Clear();
+		_pages.AddRange(pages);
+		_visibleFrame = -1;
+		_page = null;
+		if (currentId != null)
+		{
+			foreach (var page in _pages)
+			{
+				if (page.Id == currentId)
+				{
+					_page = page;
+					break;
+				}
+			}
+		}
+	}
+
+	protected bool RemovePage(string id)
+	{
+		for (var i = 0; i < _pages.Count; i++)
+		{
+			if (_pages[i].Id != id)
+			{
+				continue;
+			}
+
+			if (_page == _pages[i])
+			{
+				_page = null;
+			}
+
+			_pages.RemoveAt(i);
+			_visibleFrame = -1;
+			return true;
+		}
+
+		return false;
+	}
+
 	public bool ShowPage(string id)
 	{
 		foreach (var page in _pages)
@@ -151,7 +193,7 @@ public abstract class M3ShellWindow(string name, string idPrefix, string title, 
 
 	protected virtual bool SupportsSearch => false;
 
-	protected virtual string SearchHint => "Search";
+	protected virtual string SearchHint => M3Localization.T("Search");
 
 	protected virtual void OnSearchChanged(string text)
 	{
@@ -192,6 +234,10 @@ public abstract class M3ShellWindow(string name, string idPrefix, string title, 
 	}
 
 	protected virtual void DrawPageHeader()
+	{
+	}
+
+	protected virtual void DrawNavigationHeader(float width, bool expanded)
 	{
 	}
 
@@ -334,6 +380,13 @@ public abstract class M3ShellWindow(string name, string idPrefix, string title, 
 		var inner = ImGui.GetContentRegionAvail().X;
 		DrawBrand(inner, expanded);
 		ImGui.Dummy(new Vector2(0f, M3.Space1));
+		var headerStart = ImGui.GetCursorPosY();
+		DrawNavigationHeader(inner, expanded);
+		if (ImGui.GetCursorPosY() > headerStart)
+		{
+			ImGui.Dummy(new Vector2(0f, M3.Space1));
+		}
+
 
 		if (SupportsSearch)
 		{
@@ -346,7 +399,7 @@ public abstract class M3ShellWindow(string name, string idPrefix, string title, 
 				var button = M3Widgets.IconButtonSize;
 				ImGui.SetCursorPosX(ImGui.GetCursorPosX() + MathF.Max(0f, (inner - button) * 0.5f));
 				var open = RailSearchOpen;
-				if (M3Widgets.IconToggle(_searchToggleId, FontAwesomeIcon.Search, ref open, open ? "Close search" : SearchHint))
+				if (M3Widgets.IconToggle(_searchToggleId, FontAwesomeIcon.Search, ref open, open ? M3Localization.T("Close search") : SearchHint))
 				{
 					if (open)
 					{
@@ -533,13 +586,13 @@ public abstract class M3ShellWindow(string name, string idPrefix, string title, 
 				M3Services.Log?.Error(ex, $"[RebornMaterial] Exception while drawing page {pageName}");
 			}
 
-			M3Widgets.Banner($"##{_idPrefix}_page_error", $"Something went wrong while drawing this page: {ex.Message}", M3Severity.Error, FontAwesomeIcon.Bug);
+			M3Widgets.Banner($"##{_idPrefix}_page_error", string.Format(M3Localization.T("Something went wrong while drawing this page: {0}"), ex.Message), M3Severity.Error, FontAwesomeIcon.Bug);
 		}
 	}
 
 	private void DrawTopAppBar(M3Page? page)
 	{
-		var pageTitle = Searching ? "Search results" : page?.Label ?? _title;
+		var pageTitle = Searching ? M3Localization.T("Search results") : page?.Label ?? _title;
 		var subtitle = Searching ? SearchSubtitle(_searchText) : page?.Description;
 
 		var clearSize = M3Widgets.IconButtonSize;
@@ -551,7 +604,7 @@ public abstract class M3ShellWindow(string name, string idPrefix, string title, 
 		if (Searching)
 		{
 			ImGui.SetCursorScreenPos(bar.TrailingPosition(clearSize));
-			if (M3Widgets.IconButton(_clearSearchId, FontAwesomeIcon.Times, "Clear search"))
+			if (M3Widgets.IconButton(_clearSearchId, FontAwesomeIcon.Times, M3Localization.T("Clear search")))
 			{
 				ClearSearch();
 			}
